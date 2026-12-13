@@ -16,9 +16,18 @@ jobs:
           mkdir www assets
           cp index.html manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png www/
           cp icon-only.png icon-foreground.png assets/
+          python3 - <<'PY'
+          import zlib,struct
+          def ch(t,d):
+              return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+          w=h=1024
+          raw=b''.join(b'\x00'+bytes([13,15,19])*w for _ in range(h))
+          png=b'\x89PNG\r\n\x1a\n'+ch(b'IHDR',struct.pack('>IIBBBBB',w,h,8,2,0,0,0))+ch(b'IDAT',zlib.compress(raw))+ch(b'IEND',b'')
+          open('assets/icon-background.png','wb').write(png)
+          PY
       - run: npm install
       - run: npx cap add android
-      - run: npx capacitor-assets generate --android --iconBackgroundColor '#0d0f13' --iconBackgroundColorDark '#0d0f13'
+      - run: npx capacitor-assets generate --android
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
